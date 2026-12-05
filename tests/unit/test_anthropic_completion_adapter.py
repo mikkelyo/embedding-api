@@ -7,12 +7,12 @@ import pytest
 from anthropic import AnthropicError
 from pydantic import BaseModel
 
-from template_project.application.ports.completion_port import CompletionPort
-from template_project.domain.conversation.message import Message
-from template_project.domain.enums.message_role import MessageRole
-from template_project.domain.exceptions.api_exception import APIException
-from template_project.domain.user.current_user import CurrentUser
-from template_project.infrastructure.anthropic.anthropic_completion_adapter import (
+from embedding_api.application.ports.completion_port import CompletionPort
+from embedding_api.domain.conversation.message import Message
+from embedding_api.domain.enums.message_role import MessageRole
+from embedding_api.domain.exceptions.api_exception import APIException
+from embedding_api.domain.user.current_user import CurrentUser
+from embedding_api.infrastructure.anthropic.anthropic_completion_adapter import (
     AnthropicCompletionAdapter,
 )
 

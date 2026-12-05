@@ -8,18 +8,18 @@ re-validated through Pydantic so every layer reads typed config objects.
 from dynaconf import Dynaconf
 from pydantic import BaseModel, Field
 
-from template_project.application.configurations.completion_config import (
+from embedding_api.application.configurations.completion_config import (
     CompletionConfig,
 )
-from template_project.domain.enums.environment import Environment
-from template_project.infrastructure.configurations.anthropic_config import (
+from embedding_api.domain.enums.environment import Environment
+from embedding_api.infrastructure.configurations.anthropic_config import (
     AnthropicConfig,
 )
-from template_project.infrastructure.configurations.example_api_config import (
+from embedding_api.infrastructure.configurations.example_api_config import (
     ExampleApiConfig,
 )
-from template_project.infrastructure.configurations.metrics_config import MetricsConfig
-from template_project.infrastructure.configurations.security_config import (
+from embedding_api.infrastructure.configurations.metrics_config import MetricsConfig
+from embedding_api.infrastructure.configurations.security_config import (
     SecurityConfig,
 )
 

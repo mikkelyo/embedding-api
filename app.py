@@ -11,16 +11,16 @@ from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from config import settings
-from template_project.constants.context_keys import ContextKeys
-from template_project.context import context
-from template_project.di_container import container
-from template_project.infrastructure.logging.logger_factory import configure_logging
-from template_project.presentation.api import register_exception_handlers, router
+from embedding_api.constants.context_keys import ContextKeys
+from embedding_api.context import context
+from embedding_api.di_container import container
+from embedding_api.infrastructure.logging.logger_factory import configure_logging
+from embedding_api.presentation.api import register_exception_handlers, router
 
 configure_logging(level=settings.log_level)
 logger = container.infrastructure.logger()
 
-APP_NAME = getenv("APP_NAME", "template_project")
+APP_NAME = getenv("APP_NAME", "embedding_api")
 REQUEST_ID_HEADER = "X-Request-Id"
 
 

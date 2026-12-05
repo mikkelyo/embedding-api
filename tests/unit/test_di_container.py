@@ -2,19 +2,19 @@
 
 from anthropic import AsyncAnthropic
 
-from template_project.application.completion_service import CompletionService
-from template_project.application.ports.completion_port import CompletionPort
-from template_project.application.ports.current_user_port import CurrentUserPort
-from template_project.application.ports.metrics_port import MetricsPort
-from template_project.di_container import container
-from template_project.infrastructure.anthropic.anthropic_completion_adapter import (
+from embedding_api.application.completion_service import CompletionService
+from embedding_api.application.ports.completion_port import CompletionPort
+from embedding_api.application.ports.current_user_port import CurrentUserPort
+from embedding_api.application.ports.metrics_port import MetricsPort
+from embedding_api.di_container import container
+from embedding_api.infrastructure.anthropic.anthropic_completion_adapter import (
     AnthropicCompletionAdapter,
 )
-from template_project.infrastructure.clients.example_client import ExampleClient
-from template_project.infrastructure.observability.logging_metrics_adapter import (
+from embedding_api.infrastructure.clients.example_client import ExampleClient
+from embedding_api.infrastructure.observability.logging_metrics_adapter import (
     LoggingMetricsAdapter,
 )
-from template_project.presentation.user.context_var_current_user_adapter import (
+from embedding_api.presentation.user.context_var_current_user_adapter import (
     ContextVarCurrentUserAdapter,
 )
 

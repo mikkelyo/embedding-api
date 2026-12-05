@@ -13,7 +13,7 @@
     "max_retries": 2
   },
   "metrics_config": {
-    "namespace": "{env_name}.template_project",
+    "namespace": "{env_name}.embedding_api",
     "enabled": true
   },
   "security_config": {

@@ -3,7 +3,7 @@
 import httpx
 import pytest
 
-from template_project.infrastructure.clients.base.rest_client import RestClient
+from embedding_api.infrastructure.clients.base.rest_client import RestClient
 
 
 def _client(handler) -> RestClient:

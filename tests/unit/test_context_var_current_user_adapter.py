@@ -4,14 +4,14 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from template_project.application.ports.current_user_port import CurrentUserPort
-from template_project.constants.context_keys import ContextKeys
-from template_project.context import context
-from template_project.domain.exceptions.authentication_exception import (
+from embedding_api.application.ports.current_user_port import CurrentUserPort
+from embedding_api.constants.context_keys import ContextKeys
+from embedding_api.context import context
+from embedding_api.domain.exceptions.authentication_exception import (
     AuthenticationException,
 )
-from template_project.domain.user.current_user import CurrentUser
-from template_project.presentation.user.context_var_current_user_adapter import (
+from embedding_api.domain.user.current_user import CurrentUser
+from embedding_api.presentation.user.context_var_current_user_adapter import (
     ContextVarCurrentUserAdapter,
 )
 

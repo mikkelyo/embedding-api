@@ -4,10 +4,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from template_project.application.completion_service import CompletionService
-from template_project.domain.enums.message_role import MessageRole
-from template_project.domain.exceptions.validation_exception import ValidationException
-from template_project.domain.user.current_user import CurrentUser
+from embedding_api.application.completion_service import CompletionService
+from embedding_api.domain.enums.message_role import MessageRole
+from embedding_api.domain.exceptions.validation_exception import ValidationException
+from embedding_api.domain.user.current_user import CurrentUser
 
 
 @pytest.fixture
