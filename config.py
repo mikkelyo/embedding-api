@@ -8,16 +8,7 @@ re-validated through Pydantic so every layer reads typed config objects.
 from dynaconf import Dynaconf
 from pydantic import BaseModel, Field
 
-from embedding_api.application.configurations.completion_config import (
-    CompletionConfig,
-)
 from embedding_api.domain.enums.environment import Environment
-from embedding_api.infrastructure.configurations.anthropic_config import (
-    AnthropicConfig,
-)
-from embedding_api.infrastructure.configurations.example_api_config import (
-    ExampleApiConfig,
-)
 from embedding_api.infrastructure.configurations.metrics_config import MetricsConfig
 from embedding_api.infrastructure.configurations.security_config import (
     SecurityConfig,
@@ -27,16 +18,9 @@ from embedding_api.infrastructure.configurations.security_config import (
 class Settings(BaseModel):
     """Every value the process needs, grouped by the system it configures."""
 
-    # Use cases
-    completion_config: CompletionConfig = CompletionConfig()
-
     # Infrastructure services
-    anthropic_config: AnthropicConfig = AnthropicConfig()
     metrics_config: MetricsConfig = MetricsConfig()
     security_config: SecurityConfig = SecurityConfig()
-
-    # External clients
-    example_api_config: ExampleApiConfig = ExampleApiConfig()
 
     # General
     version: str = Field("1.0.0", description="Version reported by the API.")
@@ -47,7 +31,6 @@ class Settings(BaseModel):
     )
 
     # Secrets
-    anthropic_api_key: str = Field(..., description="Credential for the Anthropic API.")
     service_api_key: str = Field(..., description="Token callers must present.")
 
 

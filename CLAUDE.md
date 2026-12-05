@@ -1,7 +1,8 @@
 # CLAUDE.md
 
 ## Project
-Python template project using `uv` for dependency management.
+HTTP API serving the `intfloat/multilingual-e5-large` embedding model, built for a
+job-assignment presentation. Uses `uv` for dependency management.
 
 ## Stack
 - Python 3.11+
@@ -9,7 +10,6 @@ Python template project using `uv` for dependency management.
 - Pydantic v2 for validation, DTOs and config models
 - dynaconf for layered settings
 - dependency-injector for DI
-- httpx for outbound HTTP, anthropic for completions
 - pytest for tests
 
 ## Architecture

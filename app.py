@@ -11,8 +11,6 @@ from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 from config import settings
-from embedding_api.constants.context_keys import ContextKeys
-from embedding_api.context import context
 from embedding_api.di_container import container
 from embedding_api.infrastructure.logging.logger_factory import configure_logging
 from embedding_api.presentation.api import register_exception_handlers, router
@@ -26,16 +24,10 @@ REQUEST_ID_HEADER = "X-Request-Id"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    """Open external clients on startup and close them on shutdown."""
-    anthropic_client = container.infrastructure.anthropic_client()
-    example_client = container.infrastructure.example_client()
+    """Log the process starting and stopping."""
     logger.info("Started %s version %s.", APP_NAME, settings.version)
-    try:
-        yield
-    finally:
-        await example_client.aclose()
-        await anthropic_client.close()
-        logger.info("Stopped %s.", APP_NAME)
+    yield
+    logger.info("Stopped %s.", APP_NAME)
 
 
 app = FastAPI(
@@ -62,7 +54,6 @@ async def access_log_middleware(
 ) -> Response:
     """Tag each request with a correlation id and log how it was served."""
     request_id = request.headers.get(REQUEST_ID_HEADER, str(uuid.uuid4()))
-    context.set(ContextKeys.REQUEST_ID, request_id)
     started = time.perf_counter()
     response = await call_next(request)
     logger.info(

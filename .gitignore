@@ -58,3 +58,6 @@ htmlcov/
 # Type checker and linter caches
 .mypy_cache/
 .ruff_cache/
+
+# Claude Code local settings
+.claude/settings.local.json

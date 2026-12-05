@@ -1,1 +1,1 @@
-"""Template project package. The composed container lives in ``di_container``."""
+"""Embedding API package. The composed container lives in ``di_container``."""
