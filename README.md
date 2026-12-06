@@ -1,5 +1,7 @@
 # embedding-api
 
+[![CI](https://github.com/mikkelyo/embedding-api/actions/workflows/ci.yml/badge.svg)](https://github.com/mikkelyo/embedding-api/actions/workflows/ci.yml)
+
 An HTTP API that serves the
 [multilingual-e5-large](https://huggingface.co/intfloat/multilingual-e5-large)
 embedding model from Microsoft. Send it texts in any of ~100 languages and it returns
@@ -16,7 +18,8 @@ uv run python api.py    # installs dependencies, serves http://127.0.0.1:8080
 ```
 
 Or with Docker. The image has the model baked in, so containers start without
-downloading anything:
+downloading anything. CI builds it on every push and checks that the container serves
+embeddings:
 
 ```bash
 docker build -t embedding-api .

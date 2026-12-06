@@ -1,0 +1,43 @@
+# Every push: lint, type-check and test the code, then build the Docker image and
+# check that a container from it really serves embeddings.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --frozen --extra dev
+      - run: uv run ruff check .
+      - run: uv run black --check .
+      - run: uv run mypy .
+      - run: uv run pytest
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t embedding-api .
+      - run: docker run -d --name api -p 8080:8080 -e SERVICE_API_KEY=ci-token embedding-api
+      - name: Wait until the model is ready
+        run: |
+          for i in $(seq 1 60); do
+            curl -sf localhost:8080/health/ready && exit 0
+            sleep 2
+          done
+          exit 1
+      - name: Embed a text
+        run: |
+          curl -sf -X POST localhost:8080/v1/embed \
+            -H "Authorization: Bearer ci-token" -H "Content-Type: application/json" \
+            -d '{"Texts": ["Hvad er hovedstaden i Danmark?"]}' \
+            | grep -q '"Dimensions":1024'
+      - if: failure()
+        run: docker logs api
