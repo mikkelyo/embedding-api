@@ -7,7 +7,7 @@ import pytest
 from dependency_injector import providers
 from fastapi.testclient import TestClient
 
-from app import app
+from api import app
 from embedding_api.di_container import container
 from embedding_api.domain.exceptions.embedding_exception import EmbeddingException
 

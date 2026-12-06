@@ -75,7 +75,7 @@ app.include_router(router)
 
 if __name__ == "__main__":
     uvicorn.run(
-        "app:app",
+        "api:app",
         host=getenv("HOST", "127.0.0.1"),
         port=int(getenv("PORT", "8080")),
         reload=settings.is_local,

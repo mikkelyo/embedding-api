@@ -13,7 +13,7 @@ You need [uv](https://docs.astral.sh/uv/). The first start downloads the model
 ```bash
 uv sync --extra dev
 export SERVICE_API_KEY=local-dev-token   # callers send it as a bearer token
-uv run python app.py                     # serves http://127.0.0.1:8080
+uv run python api.py                     # serves http://127.0.0.1:8080
 ```
 
 Or with Docker. The image has the model baked in, so containers start without
