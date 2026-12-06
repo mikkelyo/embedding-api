@@ -1,116 +1,134 @@
 # embedding-api
 
-An HTTP API serving the
+An HTTP API that serves the
 [multilingual-e5-large](https://huggingface.co/intfloat/multilingual-e5-large)
-embedding model, built as **ports and adapters** (clean architecture): FastAPI at the
-edge, use cases in the middle, vendor SDKs at the rim, and a single
-dependency-injection container wiring them together.
+embedding model from Microsoft. Send it texts in any of ~100 languages and it returns
+one 1024-dimensional, unit-length vector per text. It runs on CPU.
 
-## Quick start
+## Run it
+
+You need [uv](https://docs.astral.sh/uv/). The first start downloads the model
+(~2.2 GB) into the Hugging Face cache; after that, startup takes a few seconds.
 
 ```bash
 uv sync --extra dev
-
-export SERVICE_API_KEY=local-dev-token   # required, callers present it as a bearer token
-export APP_ENV_NAME=local                # optional, defaults to "local"
-
+export SERVICE_API_KEY=local-dev-token   # callers send it as a bearer token
 uv run python app.py                     # serves http://127.0.0.1:8080
-curl http://127.0.0.1:8080/test          # -> OK
 ```
 
-Secrets may also live in `.secrets.json` or `.env` (both gitignored); non-secret
-values belong in the committed `settings.json`. Interactive docs are at `/apidocs`.
+Or with Docker. The image has the model baked in, so containers start without
+downloading anything:
 
 ```bash
-uv run pytest          # tests
+docker build -t embedding-api .
+docker run -p 8080:8080 -e SERVICE_API_KEY=local-dev-token embedding-api
+```
+
+Then open the Swagger docs at <http://127.0.0.1:8080/apidocs>: click **Authorize**,
+paste the token, and try `POST /v1/embed`. Or use curl:
+
+```bash
+curl -X POST http://127.0.0.1:8080/v1/embed \
+  -H "Authorization: Bearer local-dev-token" -H "Content-Type: application/json" \
+  -d '{"Texts": ["Hvad er hovedstaden i Danmark?"], "InputType": "query"}'
+```
+
+```json
+{"Model": "intfloat/multilingual-e5-large", "Dimensions": 1024, "Embeddings": [[0.034, 0.025, ...]]}
+```
+
+## The API
+
+| Route | Auth | Purpose |
+|---|---|---|
+| `POST /v1/embed` | bearer token | Embed 1–64 texts. |
+| `GET /health/live` | none | The process is up. Does no work. |
+| `GET /health/ready` | none | The model can embed a text right now. |
+| `GET /apidocs` | none | Swagger UI. |
+
+**Request.** `Texts` is a list of 1–64 non-blank strings, each at most 8192
+characters. `InputType` is `query` (the default) for search queries or `passage` for
+the documents being searched. E5 was trained to embed the two differently, so this
+matters for retrieval quality; the API adds the `query: ` / `passage: ` prefix the
+model expects. Texts longer than 512 tokens are truncated by the model.
+
+**Errors.** Every failure, including ones nothing anticipated, returns the same body
+with a stable `ErrorCode`, so clients and alerts can match on it:
+
+```json
+{"Type": "https://httpstatuses.com/400", "Title": "Bad Request", "Status": 400,
+ "Detail": "The request payload is invalid.", "ErrorCode": "api/validation-error",
+ "Errors": ["body.Texts: List should have at least 1 item after validation, not 0"]}
+```
+
+| Status | ErrorCode | When |
+|---|---|---|
+| 400 | `api/validation-error` | The body breaks a rule above. |
+| 401 | `api/authentication-error` | Missing or wrong bearer token. |
+| 500 | `api/embedding-error` | The model failed; the traceback goes to the log. |
+| 500 | `api/error` | Anything else unexpected. |
+
+**Logging.** Every request gets an access-log line with its status, duration and an
+`X-Request-Id` (echoed from the request, or generated and returned in the response
+header). Each embed request also logs metrics: request count, text count and
+inference duration.
+
+Limits, model name and device (`cpu` / `cuda`) live in `settings.json`. Secrets come
+from the environment, `.env` or `.secrets.json` (both gitignored).
+
+## Design
+
+The code follows **ports and adapters**: the business logic depends on interfaces
+(ports), and everything that touches a library or the outside world sits behind an
+adapter. Swapping the model, or adding a second one, means writing a new adapter;
+the rest of the code doesn't change.
+
+```
+embedding_api/
+├── domain/           pure data and rules: InputType, EmbeddingResult, exceptions
+├── application/      use cases (EmbeddingService, HealthService) and ports
+│   └── ports/        EmbeddingPort, MetricsPort: typing.Protocol interfaces
+├── infrastructure/   adapters: the only code that imports sentence-transformers
+│   ├── embedding/    E5EmbeddingAdapter
+│   └── observability/LoggingMetricsAdapter
+├── presentation/     FastAPI routes, request/response models, auth, error handlers
+└── di_container.py   wires adapters into use cases; the only module that sees all layers
+```
+
+One embed request, end to end:
+
+```
+POST /v1/embed
+  -> require_api_key                bearer token checked
+  -> EmbedRequestModel              Pydantic validates limits, strips whitespace
+  -> EmbeddingService.embed()       records metrics, logs
+  -> EmbeddingPort
+  -> E5EmbeddingAdapter             adds the E5 prefix, runs the model in a worker
+                                    thread, normalises, turns errors into EmbeddingException
+  -> EmbedResponseModel             serialised as PascalCase JSON
+```
+
+Choices worth knowing about:
+
+- **The model loads once, at startup**, so no request pays for loading it.
+- **Inference runs in a worker thread** (`asyncio.to_thread`). It is CPU-bound and
+  would otherwise block the event loop, stalling every other request, including
+  health checks.
+- **Vectors are normalised**, so cosine similarity is a plain dot product.
+- **Readiness does real work**: `/health/ready` embeds a tiny text, so it catches a
+  model that loaded but fails, not just a process that is up.
+- **CPU-only torch** is pinned in `pyproject.toml`, which keeps the image free of
+  gigabytes of unused CUDA libraries.
+
+## Develop
+
+```bash
+uv run pytest          # fast unit tests; the model is replaced by a stub
+uv run pytest -m slow  # one end-to-end test against the real model
 uv run ruff check .    # lint
 uv run black .         # format
 uv run mypy .          # type check
 ```
 
-## Layer map
-
-```
-app.py                        composition root: middleware, routers, lifespan
-config.py                     composition root: Dynaconf -> Pydantic `settings`
-settings.json                 non-secret configuration (committed)
-conftest.py                   sets required env vars before `config` is imported
-embedding_api/
-├── di_container.py           composition root: all wiring
-├── constants/                frozen user-facing messages
-├── domain/                   pure: no framework, no I/O
-│   ├── enums/                APIErrorCode, Environment
-│   └── exceptions/           APIException + AuthenticationException
-├── application/              use cases + ports
-│   └── ports/                typing.Protocol interfaces, one file per port
-├── infrastructure/           adapters; every vendor SDK import lives here
-│   ├── configurations/       one Pydantic config model per external system
-│   ├── logging/              logger factory
-│   └── observability/        metrics adapter
-└── presentation/             HTTP edge
-    ├── api/                  security.py + v1/ routers and exception handlers
-    ├── request_models/       inbound DTOs (PascalCase on the wire)
-    └── response_models/      outbound DTOs
-```
-
-## The dependency rule
-
-`presentation → application → domain` and `infrastructure → application.ports + domain`.
-
-- `domain` imports nothing from other layers — stdlib and Pydantic only.
-- `application` imports `domain` and its own `ports`. Never `infrastructure`,
-  never `presentation`, never a vendor SDK. Needs an external capability? Add a port.
-- `infrastructure` holds every vendor SDK and all I/O, and converts vendor types to
-  domain types at the boundary — including vendor exceptions.
-- `presentation` holds FastAPI, DTOs and auth, and reaches use cases through the container.
-- `di_container.py` is the only module allowed to import from every layer.
-
-Ports are `@runtime_checkable` `Protocol`s with keyword-only methods. Adapters **do not
-subclass** them; conformance is structural and asserted in tests with
-`assert isinstance(adapter, SomePort)`.
-
-## Error handling
-
-Every failure leaves through `exception_handlers.py`, including ones nothing
-anticipated: an `Exception` handler renders them as the same error DTO and logs the
-traceback, so no caller ever sees a bare 500. Every response carries an
-`X-Request-Id` header, echoed from the request or generated, and the access log
-line includes it.
-
-## Adding a port, adapter and use case
-
-1. **Port** — `application/ports/<name>_port.py`: `from __future__ import annotations`,
-   a `@runtime_checkable class <Name>Port(Protocol)` whose docstring says what the port
-   *hides*, and keyword-only methods with `...` bodies.
-2. **Config** — a Pydantic model, every field with a default, validation bounds and a
-   `description=`, in `infrastructure/configurations/<system>_config.py`. Add it to
-   `Settings` in `config.py` and give it a block in `settings.json`. Use
-   `EnvNameString` for names that must be scoped per environment.
-3. **Adapter** — `infrastructure/<vendor>/<name>_adapter.py`: a plain class with a
-   keyword-only constructor whose docstring names the port it implements. Do not
-   subclass the port. Translate vendor types *and* vendor exceptions at the boundary.
-4. **Use case** — `application/<thing>_service.py`: keyword-only constructor, every
-   collaborator injected and typed by its port, raising domain exceptions only.
-5. **Wiring** — in `di_container.py`, add the adapter to `InfrastructureContainer`
-   (`Singleton` for process-wide state, `Factory` for per-request objects) and the use
-   case to `ServiceContainer`.
-6. **Endpoint** — add `presentation/api/v1/<feature>_endpoints.py`, resolve the use case
-   inside the handler body with `container.services.<x>()`, apply
-   `responses=ERROR_RESPONSES` and `dependencies=AUTH`, and include the router from
-   `presentation/api/v1/__init__.py`.
-7. **Tests** — one module per adapter and use case in `tests/unit/`, every collaborator a
-   `MagicMock()`, and a case in `tests/unit/test_di_container.py` that resolves the new
-   provider and asserts it satisfies its port. That file is the only guard against
-   silent wiring drift.
-
-## Conventions
-
-- A one-line docstring on every module, class and public function. Signatures are
-  typed, so do not restate parameters and return values in prose; use a `#` comment
-  where the *reason* for the code is not obvious.
-- Keyword-only constructors and keyword-only public method parameters.
-- DTOs use `ConfigDict(validate_by_name=True)` with PascalCase `alias=`, so the wire
-  contract is PascalCase while Python stays snake_case.
-- User-facing strings live in `constants/static_messages.py`.
-- File names state the role: `*_port.py`, `*_service.py`, `*_adapter.py`,
-  `*_config.py`, `*_endpoints.py`, `*_request_model.py`, `*_response_model.py`.
+The slow test checks that a Danish query lands closer to the right English passage
+than to an unrelated one, which proves the multilingual retrieval actually works.

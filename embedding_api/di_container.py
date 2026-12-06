@@ -5,6 +5,7 @@ from sentence_transformers import SentenceTransformer
 
 from config import settings
 from embedding_api.application.embedding_service import EmbeddingService
+from embedding_api.application.health_service import HealthService
 from embedding_api.infrastructure.embedding.e5_embedding_adapter import (
     E5EmbeddingAdapter,
 )
@@ -63,6 +64,10 @@ class ServiceContainer(containers.DeclarativeContainer):
         logger=infrastructure.logger,
         embedding=infrastructure.embedding_adapter,
         metrics=infrastructure.metrics_adapter,
+    )
+
+    health_service = providers.Factory(
+        HealthService, embedding=infrastructure.embedding_adapter
     )
 
 

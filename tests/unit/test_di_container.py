@@ -7,6 +7,7 @@ import pytest
 from dependency_injector import providers
 
 from embedding_api.application.embedding_service import EmbeddingService
+from embedding_api.application.health_service import HealthService
 from embedding_api.application.ports.embedding_port import EmbeddingPort
 from embedding_api.application.ports.metrics_port import MetricsPort
 from embedding_api.di_container import container
@@ -64,3 +65,7 @@ class TestServiceContainer:
 
         assert isinstance(first, EmbeddingService)
         assert first is not container.services.embedding_service()
+
+    def test_health_service_resolves(self) -> None:
+        """The readiness probe reaches the same model the endpoint uses."""
+        assert isinstance(container.services.health_service(), HealthService)

@@ -26,8 +26,8 @@ Ports and adapters. `presentation -> application -> domain`, and
 
 Adapters satisfy ports structurally — never subclass a port; assert
 `isinstance(adapter, SomePort)` in tests instead. Every new provider needs a case in
-`tests/unit/test_di_container.py`. See README.md for the layer map and the steps for
-adding a port, adapter and use case.
+`tests/unit/test_di_container.py`. See README.md for the layer map and request flow,
+and the end of this file for the steps for adding a port, adapter and use case.
 
 Docstrings are one line. Signatures are typed, so never restate parameters, returns
 or attributes in prose — use a `#` comment where the *reason* is not obvious.
@@ -77,3 +77,41 @@ uv run mypy .          # type check
 - Either use async libraries, or wrap sync calls with `asyncio.to_thread()`.
 - Pre-load/cache data at startup where possible.
 - Blocking calls inside `asyncio.gather()` will serialize execution and cause severe delays.
+
+## Adding a port, adapter and use case
+
+1. **Port** — `application/ports/<name>_port.py`: `from __future__ import annotations`,
+   a `@runtime_checkable class <Name>Port(Protocol)` whose docstring says what the port
+   *hides*, and keyword-only methods with `...` bodies.
+2. **Config** — a Pydantic model, every field with a default, validation bounds and a
+   `description=`, in `infrastructure/configurations/<system>_config.py`. Add it to
+   `Settings` in `config.py` and give it a block in `settings.json`. Use
+   `EnvNameString` for names that must be scoped per environment.
+3. **Adapter** — `infrastructure/<vendor>/<name>_adapter.py`: a plain class with a
+   keyword-only constructor whose docstring names the port it implements. Do not
+   subclass the port. Translate vendor types *and* vendor exceptions at the boundary.
+4. **Use case** — `application/<thing>_service.py`: keyword-only constructor, every
+   collaborator injected and typed by its port, raising domain exceptions only.
+5. **Wiring** — in `di_container.py`, add the adapter to `InfrastructureContainer`
+   (`Singleton` for process-wide state, `Factory` for per-request objects) and the use
+   case to `ServiceContainer`.
+6. **Endpoint** — add `presentation/api/v1/<feature>_endpoints.py`, resolve the use case
+   inside the handler body with `container.services.<x>()`, apply
+   `responses=ERROR_RESPONSES` and `dependencies=AUTH`, and include the router from
+   `presentation/api/v1/__init__.py`.
+7. **Tests** — one module per adapter and use case in `tests/unit/`, every collaborator a
+   `MagicMock()`, and a case in `tests/unit/test_di_container.py` that resolves the new
+   provider and asserts it satisfies its port. That file is the only guard against
+   silent wiring drift.
+
+## Conventions
+
+- A one-line docstring on every module, class and public function. Signatures are
+  typed, so do not restate parameters and return values in prose; use a `#` comment
+  where the *reason* for the code is not obvious.
+- Keyword-only constructors and keyword-only public method parameters.
+- DTOs use `ConfigDict(validate_by_name=True)` with PascalCase `alias=`, so the wire
+  contract is PascalCase while Python stays snake_case.
+- User-facing strings live in `constants/static_messages.py`.
+- File names state the role: `*_port.py`, `*_service.py`, `*_adapter.py`,
+  `*_config.py`, `*_endpoints.py`, `*_request_model.py`, `*_response_model.py`.
