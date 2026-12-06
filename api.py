@@ -5,10 +5,12 @@ import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from os import getenv
+from typing import Any
 
 import uvicorn
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 
 from config import settings
 from embedding_api.di_container import container
@@ -20,6 +22,7 @@ logger = container.infrastructure.logger()
 
 APP_NAME = getenv("APP_NAME", "embedding_api")
 REQUEST_ID_HEADER = "X-Request-Id"
+DOCS_URL = "/apidocs"
 
 
 @asynccontextmanager
@@ -35,7 +38,7 @@ app = FastAPI(
     title=APP_NAME,
     version=settings.version,
     root_path=getenv("SCRIPT_NAME", ""),
-    docs_url="/apidocs",
+    docs_url=DOCS_URL,
     openapi_url="/apispec_1.json",
     lifespan=lifespan,
 )
@@ -71,6 +74,29 @@ async def access_log_middleware(
 
 register_exception_handlers(app)
 app.include_router(router)
+
+
+@app.get("/", include_in_schema=False)
+async def root() -> RedirectResponse:
+    """Send visitors to the Swagger docs."""
+    return RedirectResponse(DOCS_URL)
+
+
+default_openapi = app.openapi
+
+
+def openapi() -> dict[str, Any]:
+    """Drop FastAPI's default 422 docs: validation errors are 400 ErrorResponses."""
+    schema = default_openapi()
+    for operations in schema["paths"].values():
+        for operation in operations.values():
+            operation["responses"].pop("422", None)
+    for name in ("HTTPValidationError", "ValidationError"):
+        schema["components"]["schemas"].pop(name, None)
+    return schema
+
+
+app.openapi = openapi  # type: ignore[method-assign]
 
 
 if __name__ == "__main__":
