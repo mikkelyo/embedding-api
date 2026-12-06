@@ -11,9 +11,8 @@ You need [uv](https://docs.astral.sh/uv/). The first start downloads the model
 (~2.2 GB) into the Hugging Face cache; after that, startup takes a few seconds.
 
 ```bash
-uv sync --extra dev
-export SERVICE_API_KEY=local-dev-token   # callers send it as a bearer token
-uv run python api.py                     # serves http://127.0.0.1:8080
+cp .env.example .env    # sets SERVICE_API_KEY, the token callers must send
+uv run python api.py    # installs dependencies, serves http://127.0.0.1:8080
 ```
 
 Or with Docker. The image has the model baked in, so containers start without
@@ -123,6 +122,7 @@ Choices worth knowing about:
 ## Develop
 
 ```bash
+uv sync --extra dev    # adds pytest, ruff, black and mypy
 uv run pytest          # fast unit tests; the model is replaced by a stub
 uv run pytest -m slow  # one end-to-end test against the real model
 uv run ruff check .    # lint
