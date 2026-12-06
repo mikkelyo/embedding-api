@@ -24,7 +24,8 @@ REQUEST_ID_HEADER = "X-Request-Id"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    """Log the process starting and stopping."""
+    """Load the model before serving, so no request pays for it."""
+    container.infrastructure.embedding_adapter()
     logger.info("Started %s version %s.", APP_NAME, settings.version)
     yield
     logger.info("Stopped %s.", APP_NAME)

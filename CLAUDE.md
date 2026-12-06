@@ -5,7 +5,7 @@ HTTP API serving the `intfloat/multilingual-e5-large` embedding model, built for
 job-assignment presentation. Uses `uv` for dependency management.
 
 ## Stack
-- Python 3.11+
+- Python 3.12+
 - FastAPI + uvicorn for the HTTP edge
 - Pydantic v2 for validation, DTOs and config models
 - dynaconf for layered settings

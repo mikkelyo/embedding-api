@@ -2,6 +2,12 @@
   "version": "1.0.0",
   "is_local": true,
   "log_level": "INFO",
+  "embedding_config": {
+    "model_name": "intfloat/multilingual-e5-large",
+    "device": "cpu",
+    "max_batch_size": 64,
+    "max_text_length": 8192
+  },
   "metrics_config": {
     "namespace": "{env_name}.embedding_api",
     "enabled": true

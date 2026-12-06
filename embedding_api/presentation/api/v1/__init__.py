@@ -2,12 +2,13 @@
 
 from fastapi import APIRouter
 
-from embedding_api.presentation.api.v1 import health
+from embedding_api.presentation.api.v1 import embedding_endpoints, health
 from embedding_api.presentation.api.v1.exception_handlers import (
     register_exception_handlers,
 )
 
 router = APIRouter()
 router.include_router(health.router)
+router.include_router(embedding_endpoints.router, prefix="/v1")
 
 __all__ = ["register_exception_handlers", "router"]

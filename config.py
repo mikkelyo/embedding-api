@@ -9,6 +9,9 @@ from dynaconf import Dynaconf
 from pydantic import BaseModel, Field
 
 from embedding_api.domain.enums.environment import Environment
+from embedding_api.infrastructure.configurations.embedding_config import (
+    EmbeddingConfig,
+)
 from embedding_api.infrastructure.configurations.metrics_config import MetricsConfig
 from embedding_api.infrastructure.configurations.security_config import (
     SecurityConfig,
@@ -19,6 +22,7 @@ class Settings(BaseModel):
     """Every value the process needs, grouped by the system it configures."""
 
     # Infrastructure services
+    embedding_config: EmbeddingConfig = EmbeddingConfig()
     metrics_config: MetricsConfig = MetricsConfig()
     security_config: SecurityConfig = SecurityConfig()
 

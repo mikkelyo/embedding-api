@@ -9,3 +9,4 @@ class APIErrorCode(str, Enum):
     API_ERROR: str = "api/error"
     AUTHENTICATION_ERROR: str = "api/authentication-error"
     VALIDATION_ERROR: str = "api/validation-error"
+    EMBEDDING_ERROR: str = "api/embedding-error"
