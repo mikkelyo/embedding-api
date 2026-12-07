@@ -39,7 +39,10 @@ class EmbedRequestModel(BaseRequestModel):
         alias="Texts",
         min_length=1,
         max_length=settings.embedding_config.max_batch_size,
-        description="Texts to embed; blank texts are rejected.",
+        description=(
+            "Texts to embed; blank texts are rejected. The model reads only the "
+            "first 512 tokens of each text and silently ignores the rest."
+        ),
     )
     input_type: InputType = Field(
         InputType.QUERY,
